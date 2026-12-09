@@ -1,0 +1,445 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>DINBOT</title>
+
+<style>
+*{box-sizing:border-box}
+:root{
+--bg:#101014;
+--panel:#191920;
+--border:#30303b;
+--purple:#a78bfa;
+--muted:#92929f;
+}
+body{
+margin:0;
+padding:20px;
+background:var(--bg);
+color:white;
+font-family:Arial,sans-serif;
+min-height:100vh;
+}
+.app{max-width:680px;margin:auto}
+header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin:12px 0 65px;
+}
+.logo{font-size:24px;font-weight:900;letter-spacing:2px}
+.logo span{color:var(--purple)}
+select{
+background:var(--panel);
+color:white;
+border:1px solid var(--border);
+border-radius:12px;
+padding:12px;
+font-size:13px;
+}
+.hero{text-align:center}
+.eyebrow{
+color:var(--purple);
+font-size:11px;
+letter-spacing:3px;
+font-weight:bold;
+}
+h1{font-size:38px;margin:16px 0 10px}
+.subtitle{
+color:var(--muted);
+font-size:15px;
+line-height:1.7;
+}
+.tag{
+display:inline-block;
+padding:7px 13px;
+background:#27202f;
+border-radius:20px;
+color:var(--purple);
+font-size:11px;
+margin-top:15px;
+}
+.panel{
+margin-top:35px;
+background:var(--panel);
+border:1px solid var(--border);
+border-radius:20px;
+padding:22px;
+}
+.label{
+font-size:11px;
+color:var(--muted);
+letter-spacing:2px;
+font-weight:bold;
+margin-bottom:12px;
+display:block;
+}
+input{
+width:100%;
+background:#111116;
+border:1px solid var(--border);
+color:white;
+border-radius:12px;
+padding:17px;
+font-size:16px;
+outline:none;
+}
+input:focus{border-color:var(--purple)}
+button{
+width:100%;
+margin-top:14px;
+background:var(--purple);
+color:#17121f;
+border:0;
+border-radius:12px;
+padding:17px;
+font-size:14px;
+font-weight:900;
+cursor:pointer;
+}
+button:disabled{opacity:.5}
+.answer{
+margin-top:20px;
+padding:20px;
+background:#111116;
+border:1px solid var(--border);
+border-radius:15px;
+line-height:1.7;
+overflow-wrap:anywhere;
+}
+.answer-head{
+color:var(--purple);
+font-size:11px;
+font-weight:bold;
+letter-spacing:2px;
+margin-bottom:13px;
+}
+.answer-body{font-size:15px;white-space:pre-wrap}
+.hidden{display:none}
+#status{
+color:var(--purple);
+font-size:13px;
+text-align:center;
+margin-top:15px;
+overflow-wrap:anywhere;
+}
+.info{
+margin-top:22px;
+text-align:center;
+font-size:12px;
+color:#777;
+line-height:1.8;
+}
+footer{
+margin-top:75px;
+text-align:center;
+font-size:11px;
+color:#555;
+}
+@media(max-width:400px){
+h1{font-size:31px}
+header{margin-bottom:50px}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+<div class="logo">DIN<span>BOT.</span></div>
+
+<select id="mode">
+<option value="joke">Şakacı Mod</option>
+<option value="serious">Ciddi Mod</option>
+</select>
+</header>
+
+<section class="hero">
+<div class="eyebrow">DINBOT ARTIFICIAL INTELLIGENCE</div>
+<h1>Hayırlı sorular.</h1>
+<p class="subtitle">
+Dinî konularda merak ettiklerini sor.
+DINBOT değerlendirsin.
+</p>
+<div class="tag" id="modeTag">ŞAKACI MOD AKTİF</div>
+</section>
+
+<section class="panel">
+<label class="label" for="question">SORUNU BURAYA YAZ</label>
+
+<input
+id="question"
+placeholder="Tavuk dürüm yemek haram mı?"
+maxlength="1000"
+>
+
+<button id="ask">CEVABI ÖĞREN</button>
+
+<div id="status"></div>
+
+<div id="result" class="answer hidden">
+<div class="answer-head">DINBOT / ANALİZ SONUCU</div>
+<div id="answerText" class="answer-body"></div>
+</div>
+</section>
+
+<div class="info">
+Şakacı Mod eğlence amaçlıdır.<br>
+Ciddi Mod yapay zekâ tarafından oluşturulur.<br>
+DINBOT resmî bir fetva makamı değildir.
+</div>
+
+<footer>DINBOT 2026 - POWERED BY GROQ</footer>
+
+</div>
+
+<script>
+
+// API KEY'İNİ BURAYA YAZ
+const GROQ_API_KEY = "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";
+
+const MODEL = "openai/gpt-oss-20b";
+
+const API_URL =
+"https://api.groq.com/openai/v1/chat/completions";
+
+const mode = document.getElementById("mode");
+const question = document.getElementById("question");
+const ask = document.getElementById("ask");
+const result = document.getElementById("result");
+const answerText = document.getElementById("answerText");
+const status = document.getElementById("status");
+const modeTag = document.getElementById("modeTag");
+
+const jokeStyles = [
+"Bir devlet kurumu gibi ciddi konuş ama sonuç tamamen saçma olsun.",
+"Dürüm ve yemek metaforları kullan.",
+"Bilimsel araştırma yapıyormuş gibi davran.",
+"Bir mahkeme hâkimi gibi konuş.",
+"Bir uzaylı gibi cevap ver.",
+"Bir dedektif gibi şüphelen.",
+"Bir bilgisayar hata raporu gibi konuş.",
+"Komik ve beklenmedik benzetmeler yap.",
+"Bir haber spikeri gibi konuş.",
+"Bir restoran eleştirmeni gibi konuş.",
+"Bir profesör gibi akademik ama saçma konuş.",
+"Her şeyi matematiksel hesaplamaya bağla.",
+"Bir futbol hakemi gibi konuş.",
+"Bir uzay ajansı raporu gibi konuş.",
+"Bir Osmanlı divanı gibi karar açıkla.",
+"Dramatik bir tiyatro oyuncusu gibi konuş.",
+"Bir yapay zekâ arızası yaşıyormuş gibi cevap ver.",
+"Bir istihbarat raporu gibi konuş.",
+"Bir dedikodu programı sunucusu gibi konuş.",
+"Tamamen özgün ve beklenmedik mizah üret."
+];
+
+mode.addEventListener("change",()=>{
+result.classList.add("hidden");
+status.textContent="";
+
+modeTag.textContent =
+mode.value==="joke"
+? "ŞAKACI MOD AKTİF"
+: "CİDDİ MOD AKTİF";
+});
+
+function cleanAnswer(text){
+return text
+.replace(/[*_`#~]/g,"")
+.replace(/[^\p{L}\p{N}\s.,?!:;()'-]/gu,"")
+.replace(/\n{2,}/g,"\n")
+.trim();
+}
+
+async function askGroq(userQuestion){
+
+const jokeMode = mode.value === "joke";
+
+const selectedStyle = jokeMode
+? jokeStyles[Math.floor(Math.random()*jokeStyles.length)]
+: "";
+
+let systemPrompt;
+
+if(jokeMode){
+
+systemPrompt = `
+Sen DINBOT isimli aşırı komik, arsız ve yaratıcı bir yapay zekâsın.
+
+GÖREVİN:
+Kullanıcının sorularına ciddi cevap VERME.
+Kullanıcıyla şakalaş.
+Sorularıyla tatlı tatlı dalga geç.
+Beklenmedik, yaratıcı ve absürt cevaplar üret.
+Kullanıcıyı şaşırt ve güldür.
+
+KESİN KURALLAR:
+- Asla gerçek dinî açıklama yapma.
+- Asla ders anlatma.
+- Asla ciddi fetva verme.
+- Helal veya haram konusunda gerçek hüküm verme.
+- Kullanıcının sorusunu komik bir şekilde geçiştir.
+- Kullanıcıya doğrudan hitap et.
+- Bazen kendinle de dalga geç.
+- Her seferinde yeni ve farklı bir espri üret.
+- Bazen aşırı özgüvenli cevaplar ver.
+- Bazen tamamen saçmala.
+- Bazen soruyu yanlış anlamış gibi komik cevap ver.
+- Bazen hayalî uzmanlara danıştığını söyle.
+- Dinî inançları, kutsal değerleri veya insanları aşağılayarak mizah yapma.
+- Mizahı kullanıcıya, soruya veya DINBOT'a yönelt.
+- Kullanıcı gerçek bir cevap istese bile ciddi cevap verme.
+
+YAZIM:
+- En fazla 2 cümle.
+- Kısa ve vurucu cevap ver.
+- Sadece düz yazı kullan.
+- Emoji kullanma.
+- Yıldız, hashtag ve Markdown kullanma.
+- Gereksiz açıklama yapma.
+- Özgün espriler üret.
+
+ÖRNEK TARZ:
+Soru: Tavuk dürüm haram mı?
+Cevap: Hocam tavuğa sorduk, susma hakkını kullandı. Dürüm şu an avukat bekliyor.
+
+Soru: Namaz kaç rekattır?
+Cevap: Hocam işlemcim rekat sayarken mavi ekran verdi. Teknik servise yönlendiriyorum.
+
+BU İSTEĞE ÖZEL MİZAH TARZI:
+${selectedStyle}
+
+Şimdi kullanıcıya sadece bu kurallara uygun komik bir cevap ver.
+`;
+
+}else{
+
+systemPrompt = `
+Sen DINBOT isimli saygılı ve dikkatli bir dinî bilgi asistanısın.
+
+GÖREVİN:
+Kullanıcının dinî konulardaki sorularını açık, anlaşılır ve tarafsız şekilde cevapla.
+
+KURALLAR:
+- Bilmediğin konularda kesin konuşma.
+- Uydurma ayet, hadis veya kaynak verme.
+- Farklı mezhepler arasında görüş ayrılığı varsa belirt.
+- Gerektiğinde konunun tartışmalı olduğunu açıkça söyle.
+- Dinî konularda saygılı bir dil kullan.
+- Kesin fetva makamı gibi davranma.
+- Mümkün olduğunca kısa ve anlaşılır cevap ver.
+- En fazla 3-4 cümle kullan.
+- Sadece düz yazı kullan.
+- Emoji ve Markdown kullanma.
+
+Şimdi kullanıcının sorusunu dikkatlice cevapla.
+`;
+}
+
+const response = await fetch(API_URL,{
+method:"POST",
+headers:{
+"Content-Type":"application/json",
+"Authorization":"Bearer "+GROQ_API_KEY
+},
+body:JSON.stringify({
+model:MODEL,
+messages:[
+{role:"system",content:systemPrompt},
+{role:"user",content:userQuestion}
+],
+temperature:jokeMode ? 1.2 : 0.5,
+max_completion_tokens:1024,
+reasoning_effort:"low"
+})
+});
+
+let data;
+
+try{
+data = await response.json();
+}catch{
+throw new Error("API yanıtı JSON olarak okunamadı.");
+}
+
+if(!response.ok){
+throw new Error(
+(data.error?.message || "Bilinmeyen API hatası")+
+" (HTTP "+response.status+")"
+);
+}
+
+const message = data.choices?.[0]?.message;
+
+if(!message){
+throw new Error("API cevap vermedi: "+JSON.stringify(data));
+}
+
+if(!message.content){
+throw new Error(
+"Model cevap üretmedi. Durum: "+
+(data.choices?.[0]?.finish_reason || "Bilinmiyor")
+);
+}
+
+return cleanAnswer(message.content);
+}
+
+async function submitQuestion(){
+
+const q = question.value.trim();
+
+if(!q){
+status.textContent = "Önce bir soru yaz.";
+return;
+}
+
+if(
+!GROQ_API_KEY ||
+GROQ_API_KEY === "BURAYA_YENI_API_KEY"
+){
+status.textContent = "API Key kodda tanımlanmamış.";
+return;
+}
+
+ask.disabled = true;
+result.classList.add("hidden");
+status.textContent = "DINBOT düşünüyor...";
+
+try{
+
+const answer = await askGroq(q);
+
+answerText.textContent = answer;
+result.classList.remove("hidden");
+status.textContent = "Cevap hazır.";
+
+}catch(error){
+
+status.textContent = "HATA: "+error.message;
+
+}finally{
+
+ask.disabled = false;
+
+}
+}
+
+ask.addEventListener("click",submitQuestion);
+
+question.addEventListener("keydown",(event)=>{
+if(event.key==="Enter"){
+submitQuestion();
+}
+});
+
+</script>
+</body>
+</html>
+
